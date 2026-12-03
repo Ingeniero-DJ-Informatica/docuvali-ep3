@@ -4,7 +4,7 @@ Ejecutar desde una Notebook Instance o Studio de SageMaker, en la carpeta del re
     python deploy/sagemaker_desplegar.py
 Opciones:
     --sin-entrenamiento   usa model/artifacts/model.json (si los Training Jobs están bloqueados)
-    --instancia           tipo de instancia del endpoint (por defecto ml.t2.medium)
+    --instancia           tipo de instancia del endpoint (por defecto ml.m5.large; AWS Academy bloquea ml.t2)
 """
 import argparse
 import json
@@ -68,7 +68,7 @@ def probar(endpoint, n=20):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--endpoint", default="docuvali-endpoint")
-    p.add_argument("--instancia", default="ml.t2.medium")
+    p.add_argument("--instancia", default="ml.m5.large")
     p.add_argument("--instancia-entrenamiento", default="ml.m5.large")
     p.add_argument("--sin-entrenamiento", action="store_true")
     a = p.parse_args()
@@ -95,6 +95,11 @@ def main():
 
     modelo = SKLearnModel(model_data=model_data, role=arn, entry_point="inference.py",
                           source_dir=f"{RAIZ}/model", framework_version=FRAMEWORK, py_version="py3")
+    try:  # si quedó una configuración vieja (endpoint borrado a mano), se elimina primero
+        sesion.sagemaker_client.delete_endpoint_config(EndpointConfigName=a.endpoint)
+        print(f"[endpoint] configuración anterior {a.endpoint} eliminada")
+    except sesion.sagemaker_client.exceptions.ClientError:
+        pass
     modelo.deploy(initial_instance_count=1, instance_type=a.instancia, endpoint_name=a.endpoint)
     print(f"[endpoint] {a.endpoint} en servicio ({a.instancia})")
     configurar_autoescalado(a.endpoint)

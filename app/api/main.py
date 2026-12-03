@@ -13,6 +13,7 @@ from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
 
 from app.common import config
+from app.common.monitoreo import metricas as monitoreo
 from app.common.storage import Repositorio
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -91,6 +92,13 @@ def crear_app(repo=None, broker=None, predictor=None, limite_por_min=None):
         respuesta.headers["X-Content-Type-Options"] = "nosniff"
         respuesta.headers["Strict-Transport-Security"] = "max-age=31536000"
         if request.url.path != "/health":
+            m = monitoreo("api")
+            m.registrar("Solicitudes")
+            m.registrar("LatenciaApiMs", ms)
+            if respuesta.status_code >= 500:
+                m.registrar("Errores5xx")
+            elif respuesta.status_code >= 400:
+                m.registrar("Errores4xx")
             log.info(json.dumps({"metodo": request.method, "ruta": request.url.path,
                                  "estado": respuesta.status_code, "ms": round(ms, 1)}))
         return respuesta

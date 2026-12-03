@@ -1,5 +1,4 @@
 """Dashboard de DocuVali (Streamlit): consume la API REST y muestra resultados en vivo."""
-import base64
 import os
 import time
 from pathlib import Path

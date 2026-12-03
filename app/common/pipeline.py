@@ -4,6 +4,7 @@ import os
 import time
 
 from . import config
+from .monitoreo import metricas
 from .features import construir
 from .predictor import medir
 
@@ -63,10 +64,18 @@ class Procesador:
                          "motor_ocr": (extraccion or {}).get("motor"), "tiene_xml": xml is not None}
             self.repo.actualizar(doc_id, estado="listo", resultado=resultado,
                                  ms_extraccion=ms_ext, ms_modelo=ms_mod, ms_total=ms_total)
+            m = metricas("worker")
+            m.registrar("DocumentosProcesados")
+            m.registrar("RevisionHumana" if prediccion["decision"] == "REVISION_HUMANA" else "AprobadoAutomatico")
+            m.registrar("TiempoTotalMs", ms_total)
+            m.registrar("TiempoModeloMs", ms_mod)
+            if ms_ext:
+                m.registrar("TiempoOcrMs", ms_ext)
             log.info("documento=%s decision=%s prob=%.3f ms_ocr=%s ms_modelo=%s ms_total=%s", doc_id,
                      prediccion["decision"], prediccion["probabilidad_error"], ms_ext, ms_mod, ms_total)
             return resultado
         except Exception as e:
+            metricas("worker").registrar("ErroresProcesamiento")
             log.exception("documento=%s error=%s", doc_id, e)
             self.repo.actualizar(doc_id, estado="error", error=str(e)[:500])
             raise

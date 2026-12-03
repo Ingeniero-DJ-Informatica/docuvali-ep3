@@ -26,3 +26,6 @@ AWS_REGION = _env("AWS_REGION", _env("AWS_DEFAULT_REGION", "us-east-1"))
 SAGEMAKER_ENDPOINT = _env("SAGEMAKER_ENDPOINT", "docuvali-endpoint")
 MODEL_JSON = _env("MODEL_JSON", os.path.join(os.path.dirname(__file__), "..", "..", "model", "artifacts", "model.json"))
 METRICS_JSON = _env("METRICS_JSON", os.path.join(os.path.dirname(MODEL_JSON), "metrics.json"))
+
+# Monitoreo: métricas propias en Amazon CloudWatch (1 = activado, solo en AWS)
+METRICAS_CLOUDWATCH = _env("METRICAS_CLOUDWATCH", "0") == "1"

@@ -11,6 +11,7 @@ import pika
 from app.common import config
 from app.common.broker import conectar
 from app.common.extractor import crear_extractor
+from app.common.monitoreo import metricas
 from app.common.pipeline import Procesador
 from app.common.predictor import crear_predictor
 from app.common.storage import Repositorio
@@ -43,6 +44,7 @@ def main():
                     delivery_mode=2, content_type="application/json", headers={"x-intento": intento + 1}))
                 ch.basic_ack(metodo.delivery_tag)
             else:
+                metricas("worker").registrar("DocumentosFallidos")
                 log.error("documento=%s enviado a DLQ tras %s intentos", mensaje.get("id"), intento)
                 ch.basic_reject(metodo.delivery_tag, requeue=False)
 

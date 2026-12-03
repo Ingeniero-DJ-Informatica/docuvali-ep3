@@ -50,6 +50,23 @@ services:
       replicas: 2                 # escalado horizontal: más workers = más documentos por minuto
     restart: unless-stopped
 
+  # Vigía: cada 60 s revisa que la API responda y cuántos mensajes hay en la cola (métricas para CloudWatch)
+  vigia:
+    build: .
+    command: ["python", "-m", "app.monitor.vigia"]
+    env_file: .env
+    environment:
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-docuvali}:${RABBITMQ_PASS:-docuvali}@rabbitmq:5672/%2F
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
   dashboard:
     build:
       context: .
